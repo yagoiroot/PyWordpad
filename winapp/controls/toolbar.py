@@ -319,11 +319,20 @@ DARK_TOOLBAR_BUTTON_BG_BRUSH = gdi32.CreateSolidBrush(0x424242)
 DARK_TOOLBAR_BUTTON_ROLLOVER_BG_COLOR = 0x2b2b2b
 DARK_TOOLBAR_BUTTON_ROLLOVER_BG_BRUSH = gdi32.CreateSolidBrush(DARK_TOOLBAR_BUTTON_ROLLOVER_BG_COLOR)
 
+def dip(px, dpi=DPI_Y):      # device-independent px -> physical px
+    return round(px * dpi / 96)
+
 def _draw_arrow(hdc, x, y):
-    user32.FillRect(hdc, byref(RECT(x, y,  x + 7, y + 1)), WHITE_BRUSH)
-    user32.FillRect(hdc, byref(RECT(x + 1, y + 1,  x + 6, y + 2)), WHITE_BRUSH)
-    user32.FillRect(hdc, byref(RECT(x + 2, y + 2,  x + 5, y + 3)), WHITE_BRUSH)
-    user32.FillRect(hdc, byref(RECT(x + 3, y + 3,  x + 4, y + 4)), WHITE_BRUSH)
+    # user32.FillRect(hdc, byref(RECT(x, y,  x + 7, dip(y + 1))), WHITE_BRUSH)
+    # user32.FillRect(hdc, byref(RECT(dip(x + 1), dip(y + 1),  x + 6, dip(y + 2))), WHITE_BRUSH)
+    # user32.FillRect(hdc, byref(RECT(dip(x + 2), dip(y + 2),  x + 5, y + 3)), WHITE_BRUSH)
+    # user32.FillRect(hdc, byref(RECT(x + 3, y + 3,  x + 4, y + 4)), WHITE_BRUSH)
+    w, h = dip(7), dip(4)  # ~7x4 triangle at 96 dpi
+    for i in range(h):
+        inset = round(i * (w / 2) / h)  # narrows toward the point (downward)
+        user32.FillRect(hdc, byref(RECT(x + inset, y + i, x + w - inset, y + i + 1)), WHITE_BRUSH)
+
+
 
 
 ########################################
@@ -359,7 +368,7 @@ class ToolBar(Window):
         # If an application does not explicitly set the bitmap size, the size defaults to 16 by 15 pixel
         user32.SendMessageW(self.hwnd, TB_SETBITMAPSIZE, 0, MAKELONG(icon_size, icon_size))
 
-        user32.SendMessageW(self.hwnd, TB_SETPADDING, 0, MAKELONG(6, 6))  # 6 => 28x28
+        user32.SendMessageW(self.hwnd, dip(TB_SETPADDING), 0, MAKELONG(6, 6))  # 6 => 28x28
 
         # Do not forget to send TB_BUTTONSTRUCTSIZE if the toolbar was created by using CreateWindowEx.
         user32.SendMessageW(self.hwnd, TB_BUTTONSTRUCTSIZE, sizeof(TBBUTTON), 0)
@@ -553,14 +562,14 @@ class ToolBar(Window):
             elif nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT:
                 if nmcd.uItemState & CDIS_HOT or nmcd.uItemState & CDIS_CHECKED:
                     if nmcd.lItemlParam in self.__wholedropdown_button_ids:
-                        _draw_arrow(nmcd.hdc, nmcd.rc.left + 22, nmcd.rc.top + 8)
+                        _draw_arrow(nmcd.hdc, nmcd.rc.left + dip(22), nmcd.rc.top + dip(8))
                     else:
-                        user32.FillRect(nmcd.hdc, byref(RECT(nmcd.rc.left + 21, nmcd.rc.top - 4, nmcd.rc.left + 22, nmcd.rc.bottom + 4)),
+                        user32.FillRect(nmcd.hdc, byref(RECT(nmcd.rc.left + dip(21), nmcd.rc.top - 4, nmcd.rc.left + dip(22), nmcd.rc.bottom + 4)),
                                 DARK_TOOLBAR_BUTTON_BORDER_BRUSH)
-                        _draw_arrow(nmcd.hdc, nmcd.rc.left + 25, nmcd.rc.top + 4)
+                        _draw_arrow(nmcd.hdc, nmcd.rc.left + dip(25), nmcd.rc.top + 4)
                 else:
                     if nmcd.lItemlParam in self.__wholedropdown_button_ids:
                         _draw_arrow(nmcd.hdc, nmcd.rc.left + 23, nmcd.rc.top + 9)
                     else:
-                        _draw_arrow(nmcd.hdc, nmcd.rc.left + 26, nmcd.rc.top + 5)
+                        _draw_arrow(nmcd.hdc, nmcd.rc.left + dip(26), nmcd.rc.top + 5)
                 return CDRF_SKIPDEFAULT

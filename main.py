@@ -22,6 +22,14 @@ else:
     HAS_MAGICK = True
     IMAGE_EXTENSIONS = ('.bmp', '.jpg', '.jpeg', '.png', '.gif', '.tif', '.tiff', '.webp')
 
+import ctypes
+from ctypes import wintypes
+u = ctypes.windll.user32
+u.SetProcessDpiAwarenessContext.restype = wintypes.BOOL
+u.SetProcessDpiAwarenessContext.argtypes = [wintypes.HANDLE]
+if not u.SetProcessDpiAwarenessContext(wintypes.HANDLE(-4)):  #PER_MONITOR_AWARE_V2
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)            #fallback for windows 10
+
 from winapp.mainwin import *
 from winapp.dialog import *
 from winapp.menu import *
@@ -53,9 +61,12 @@ with open(os.path.join(APP_DIR, 'resources', LANG, 'StringTable1.json'), 'rb') a
 def _(s):
     return __[s] if s in __ else s
 
+def dip(px, dpi=DPI_Y):      # device-independent px -> physical px
+    return round(px * dpi / 96)
+
 TOOLBAR_ICON_SIZE = 16
-TOOLBAR_HEIGHT = 24
-REBAR_HEIGHT = 28
+TOOLBAR_HEIGHT = dip(24)
+REBAR_HEIGHT = dip(28)
 
 STATUSBAR_PART_ZOOM = 1
 
@@ -329,10 +340,10 @@ class App(MainWin):
 
         # only works after show
         rc = self.rich_edit.get_client_rect()
-        rc.left += 15
-        rc.top += 5
-        rc.right -= 15
-        rc.bottom -= 5
+        rc.left += dip(15)
+        rc.top += dip(5)
+        rc.right -= dip(15)
+        rc.bottom -= dip(5)
         user32.SendMessageW(self.rich_edit.hwnd, EM_SETRECT, 0, byref(rc))
 
         user32.SetFocus(self.rich_edit.hwnd)
@@ -418,7 +429,7 @@ class App(MainWin):
     #
     ########################################
     def _create_statusbar(self):
-        self.statusbar = StatusBar(self, parts=(0, 50), parts_right_aligned=True)
+        self.statusbar = StatusBar(self, parts=(0, dip(50)), parts_right_aligned=True)
         self.statusbar.set_text('100%', STATUSBAR_PART_ZOOM)
 
     ########################################
@@ -466,7 +477,7 @@ class App(MainWin):
                 toolbar_buttons,
                 os.path.join(APP_DIR, 'resources', LANG, 'Bitmap139.bmp'),
                 os.path.join(APP_DIR, 'resources', LANG, 'Bitmap139_dark.bmp'),
-                4 + 160 + 8 + 50 + 8) #  + 8 + 120
+                dip(4 + 160 + 8 + 50 + 8)) #  + 8 + 120
 
         fonts = []
         def _enum_fonts(lpelfe, lpntme, FontType, lParam):
@@ -485,10 +496,10 @@ class App(MainWin):
         self.combobox_font = ComboBox(
             self.toolbar_formatting,
             style=CBS_DROPDOWNLIST | WS_CHILD | WS_VISIBLE | WS_VSCROLL,
-            left=4,
-            top=2,
-            width=160,
-            height=450  # height of dropdown!
+            left=dip(4),
+            top=dip(2),
+            width=dip(160),
+            height=dip(450)  # height of dropdown!
             )
         self.combobox_font.set_font()
 
@@ -500,10 +511,10 @@ class App(MainWin):
         self.combobox_fontsize = ComboBox(
             self.toolbar_formatting,
             style=CBS_DROPDOWNLIST | WS_CHILD | WS_VISIBLE,
-            left=4 + 160 + 8,
-            top=2,
-            width=50,
-            height=200 # height of dropdown!
+            left=dip(4 + 160 + 8),
+            top=dip(2),
+            width=dip(50),
+            height=dip(200) # height of dropdown!
             )
         self.combobox_fontsize.set_font()
         self._font_sizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72]
@@ -563,10 +574,10 @@ class App(MainWin):
         user32.SendMessageW(toolbar.hwnd, TB_SETINDENT, indent, 0)
 
         # LOWORD specifies the horizontal padding, in pixels. The HIWORD specifies the vertical padding
-        user32.SendMessageW(toolbar.hwnd, TB_SETPADDING, 0, MAKELONG(10, 0))
+        user32.SendMessageW(toolbar.hwnd, TB_SETPADDING, 0, MAKELONG(dip(10), 0))
 
         #LOWORD specifies the width, HIWORD specifies the height
-        user32.SendMessageW(toolbar.hwnd, TB_SETBUTTONSIZE, 0, MAKELONG(0, 25))
+        user32.SendMessageW(toolbar.hwnd, TB_SETBUTTONSIZE, 0, MAKELONG(0, dip(25)))
 
         # get ideal width (for chevron)
         sz = SIZE()
