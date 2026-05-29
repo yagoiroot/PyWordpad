@@ -20,7 +20,9 @@ BG_COLOR_DARK = 0x202020
 BG_BRUSH_DARK = gdi32.CreateSolidBrush(BG_COLOR_DARK)
 BG_COLOR_DARKER = 0x171717
 
-CONTROL_BG_COLOR_DARK = 0x333333
+# CONTROL_BG_COLOR_DARK = 0x333333 #controls color of background of editor field
+CONTROL_BG_COLOR_DARK = 0x272727
+#0x272727 matches the default background color of Notepad on windows 11
 TEXT_COLOR_DARK = 0xe0e0e0
 
 MENUBAR_BG_COLOR_DARK = 0x2b2b2b
